@@ -8,10 +8,10 @@ var RNAME = { tre: "Tregardt", vrb: "Van Rensburg", pot: "Potgieter", mar: "Mari
 var PARTIES = [
   { id: "tre", label: "Tregardt 1835–38", keys: ["tre"], col: "#d6781e" },
   { id: "vrb", label: "Van Rensburg 1836", keys: ["vrb"], col: "#966e3c" },
-  { id: "pot", label: "Potgieter 1836–38 (1845)", keys: ["pot", "cmo"], col: "#28783c" },
+  { id: "pot", label: "Potgieter 1836–38 (1845)", keys: ["pot"], col: "#28783c" },
   { id: "mar", label: "Maritz 1836–38", keys: ["mar"], col: "#783c96" },
   { id: "ret", label: "Retief 1837–38", keys: ["ret"], col: "#2350aa" },
-  { id: "uys", label: "Uys 1837–38", keys: ["uys", "cka"], col: "#148c96" },
+  { id: "uys", label: "Uys 1837–38", keys: ["uys"], col: "#148c96" },
   { id: "pre", label: "Pretorius 1838–40", keys: ["pre", "cma"], col: "#b4231e" },
   { id: "ander", label: "Ndebeles noord, Dingaan se vlug", keys: ["nde", "cdd"], col: "#6e503c" }
 ];
@@ -26,7 +26,11 @@ var SPEEDS = [[0.25, "0,25×"], [0.5, "0,5×"], [1, "1×"], [2, "2×"], [4, "4×
 var SEA = "#76929c", INK = "#2a1d10", HALO = "rgba(240,228,198,0.92)";
 
 var DATA, VW, VH;
-var S = { D: MIN_D, playing: false, speed: 1, view: null, preset: "alles", partyOn: {}, kindOn: {}, sel: null, tab: "filters" };
+var S = { D: MIN_D, playing: false, speed: 1, view: null, preset: "alles", partyOn: {}, kindOn: {}, kmdOn: true, sel: null, tab: "filters" };
+var KMD_COL = "#9a3412";
+var KMD_EV = { cmo: "Mosega", cka: "eGabeni / Kapain" };
+var KMD_LBL = { cmo: "Mosega", cka: "Kapain" };
+var APPROX_NOTE = "* Alle roetes is benaderd: dagboeke gee kampe en stadiums, nie presiese spore nie.";
 var $ = function (s) { return document.querySelector(s); };
 function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 
@@ -39,7 +43,41 @@ function clampView(v) {
 function mapAspect() { var el = $("#map"); return el.clientWidth / Math.max(1, el.clientHeight); }
 function fitView(name, aspect) { var p = DATA.presets[name]; return clampView({ cx: p.cx, cy: p.cy, h: Math.max(p.h, PRESET_W[name] / aspect) }); }
 function niceKm(km) { var st = [10, 20, 25, 50, 100, 200, 250, 300, 500], b = st[0]; st.forEach(function (s) { if (s <= km) b = s; }); return b; }
-function routeOn(k) { return PARTIES.some(function (p) { return p.keys.indexOf(k) >= 0 && S.partyOn[p.id]; }); }
+function routeOn(k) { if (k === "cmo" || k === "cka") return S.kmdOn; return PARTIES.some(function (p) { return p.keys.indexOf(k) >= 0 && S.partyOn[p.id]; }); }
+/* Pylpunte langs 'n kommandoroete, een per been (heen / terug), in die rigting van die beweging. */
+function kmArrows(vis, u) {
+  var out = [], legs = [], i, k;
+  for (i = 0; i < vis.length - 1; i++) {
+    var last = legs[legs.length - 1];
+    if (last && last[0][3] === vis[i][3]) last.push(vis[i + 1]); else legs.push([vis[i], vis[i + 1]]);
+  }
+  var spacing = u(64);
+  legs.forEach(function (leg) {
+    var total = 0, j;
+    for (j = 0; j < leg.length - 1; j++) total += Math.hypot(leg[j + 1][0] - leg[j][0], leg[j + 1][1] - leg[j][1]);
+    if (total < u(26)) return;
+    var n = Math.max(1, Math.round(total / spacing));
+    for (k = 1; k <= n; k++) {
+      var target = total * k / (n + 1), acc = 0;
+      for (j = 0; j < leg.length - 1; j++) {
+        var seg = Math.hypot(leg[j + 1][0] - leg[j][0], leg[j + 1][1] - leg[j][1]);
+        if (acc + seg >= target || j === leg.length - 2) {
+          var f = seg > 0 ? (target - acc) / seg : 0;
+          out.push({ x: leg[j][0] + (leg[j + 1][0] - leg[j][0]) * f, y: leg[j][1] + (leg[j + 1][1] - leg[j][1]) * f, a: Math.atan2(leg[j + 1][1] - leg[j][1], leg[j + 1][0] - leg[j][0]) });
+          break;
+        }
+        acc += seg;
+      }
+    }
+  });
+  return out;
+}
+function kmArrowPoly(x, y, a, r) {
+  var tip = [x + Math.cos(a) * r * 1.5, y + Math.sin(a) * r * 1.5];
+  var l = [x - Math.cos(a) * r * 0.9 - Math.sin(a) * r, y - Math.sin(a) * r * 0.9 + Math.cos(a) * r];
+  var rr = [x - Math.cos(a) * r * 0.9 + Math.sin(a) * r, y - Math.sin(a) * r * 0.9 - Math.cos(a) * r];
+  return tip + " " + l + " " + rr;
+}
 function upto(r, D) {
   if (D <= r.d0) return null;
   var out = [], i, p, q, f;
@@ -76,7 +114,7 @@ function drawMap(svg, o) {
     svg.innerHTML = '<image href="base_map.jpg" x="0" y="0" width="' + VW + '" height="' + VH + '" preserveAspectRatio="none"/><g class="ov"></g>';
     svg._img = true;
   }
-  var D = o.D, h = [], fs = 1.12;
+  var D = o.D, h = [], fs = 1.12; svg._D = D;
   var halo = function (w) { return 'paint-order="stroke" stroke="' + HALO + '" stroke-width="' + u(w) + '" stroke-linejoin="round"'; };
   DATA.regions.forEach(function (r) {
     if (!(D >= r.d0 - 0.001 && D < r.d1)) return;
@@ -90,6 +128,17 @@ function drawMap(svg, o) {
   DATA.routes.forEach(function (r) {
     if (!routeOn(r.key)) return;
     var vis = upto(r, D); if (!vis) return;
+    if (r.kmdo) {
+      var kp = vis.map(function (q) { return f1(q[0]) + "," + f1(q[1]); }).join(" "), kg = "<g>";
+      kg += '<polyline points="' + kp + '" fill="none" stroke="#fff1dc" stroke-opacity=".55" stroke-width="' + u(5.4) + '" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="' + u(7) + " " + u(5) + '"/>';
+      kg += '<polyline points="' + kp + '" fill="none" stroke="' + KMD_COL + '" stroke-width="' + u(3) + '" stroke-linejoin="round" stroke-dasharray="' + u(7) + " " + u(5) + '"/>';
+      kmArrows(vis, u).forEach(function (q) { kg += '<polygon points="' + kmArrowPoly(q.x, q.y, q.a, u(6.5)) + '" fill="' + KMD_COL + '" stroke="#fff1dc" stroke-width="' + u(1.2) + '" stroke-linejoin="round"/>'; });
+      if (vis.length > 3 && D - r.d1 < 0.25) {
+        var mid = vis[0]; vis.forEach(function (q) { if (q[0] < mid[0]) mid = q; });
+        kg += '<text x="' + (mid[0] - u(9)) + '" y="' + mid[1] + '" text-anchor="end" font-size="' + u(10.5) + '" font-weight="700" font-style="italic" fill="' + KMD_COL + '" dominant-baseline="middle" paint-order="stroke" stroke="' + HALO + '" stroke-width="' + u(3) + '">Kommando: ' + KMD_LBL[r.key] + "</text>";
+      }
+      h.push(kg + "</g>"); return;
+    }
     var cmd = MAIN.indexOf(r.key) < 0, segs = [], i, last;
     for (i = 0; i < vis.length - 1; i++) {
       var dash = vis[i][3] === 1; last = segs[segs.length - 1];
@@ -205,7 +254,26 @@ function hitTest(svg, x, y) {
     var e = DATA.ev[i], sx = (e.xy[0] - view.cx) * G.ppu + G.cw / 2, sy = (e.xy[1] - view.cy) * G.ppu + G.ch / 2, d = Math.hypot(sx - x, sy - y);
     if (d < bd) { bd = d; best = i; }
   });
+  var kh = kmdHit(svg, x, y);
+  if (kh.i >= 0 && (bd > 30 || kh.d < bd)) return kh.i;
   return bd <= 30 ? best : -1;
+}
+/* Tik op 'n kommandolyn: gee die indeks van die Mosega- of Kapain-gebeurtenis terug. */
+function kmdHit(svg, x, y) {
+  var G = svg._geom, view = svg._view, best = -1, bd = 22;
+  if (!S.kmdOn) return { i: -1, d: 1e9 };
+  DATA.routes.forEach(function (r) {
+    if (!r.kmdo) return;
+    var vis = upto(r, svg._D !== undefined ? svg._D : S.D); if (!vis) return;
+    for (var i = 0; i < vis.length - 1; i++) {
+      var ax = (vis[i][0] - view.cx) * G.ppu + G.cw / 2, ay = (vis[i][1] - view.cy) * G.ppu + G.ch / 2;
+      var bx = (vis[i + 1][0] - view.cx) * G.ppu + G.cw / 2, by = (vis[i + 1][1] - view.cy) * G.ppu + G.ch / 2;
+      var dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)) : 0;
+      var d = Math.hypot(x - (ax + t * dx), y - (ay + t * dy));
+      if (d < bd) { bd = d; best = DATA.ev.findIndex(function (e) { return e.title === KMD_EV[r.key]; }); }
+    }
+  });
+  return { i: best, d: bd };
 }
 
 /* ---- laai / skuif / detail ---- */
@@ -216,13 +284,14 @@ function buildDrawer() {
   var b = $("#drawerBody"), h = "";
   if (S.tab === "filters") {
     h += "<h2>Trekke</h2>" + PARTIES.map(function (p) { return '<label class="sw"><span class="line" style="background:' + p.col + '"></span><span class="txt">' + esc(p.label) + '</span><input type="checkbox" data-party="' + p.id + '"' + (S.partyOn[p.id] ? " checked" : "") + "></label>"; }).join("");
+    h += '<label class="sw"><svg width="28" height="10" viewBox="0 0 28 10" style="flex:none"><line x1="0" y1="5" x2="28" y2="5" stroke="' + KMD_COL + '" stroke-width="3.5" stroke-dasharray="6 4"/></svg><span class="txt">Kommando\'s (Mosega, Kapain)</span><input type="checkbox" data-kmd="1"' + (S.kmdOn ? " checked" : "") + "></label>";
     h += "<h2>Soort gebeurtenis</h2>" + KINDS.map(function (k) { return '<label class="sw">' + kindIcon(k.id) + '<span class="txt">' + esc(k.label) + '</span><input type="checkbox" data-kind="' + k.id + '"' + (S.kindOn[k.id] ? " checked" : "") + "></label>"; }).join("");
-    h += '<p class="dim">Roetes is benaderd. Datums of plekke met * word betwis of is onseker.</p>';
+    h += "<p class='dim'>" + esc(APPROX_NOTE) + "</p><p class='dim'>Datums of plekke met * word betwis of is onseker.</p>";
   } else if (S.tab === "events") {
     h += DATA.ev.map(function (e, i) { return '<button class="ev" data-ev="' + i + '">' + kindIcon(e.kind) + '<span class="t">' + esc(e.title) + "<small>" + esc(e.dt) + " · " + esc(KIND_LABEL[e.kind]) + '</small></span><span class="go">›</span></button>'; }).join("");
   } else {
     var ec = DATA.endcard;
-    h += "<h2>Notas oor die getuienis</h2><p class='dim' style='font-size:15px'>" + esc(ec[0] + " " + ec[1]) + "</p>";
+    h += "<h2>Notas oor die getuienis</h2><div class='note'>" + esc(APPROX_NOTE) + "</div><p class='dim' style='font-size:15px'>" + esc(ec[0] + " " + ec[1]) + "</p>";
     ec.filter(function (l) { return l.indexOf("* ") === 0; }).forEach(function (l) { h += "<div class='note'>" + esc(l) + "</div>"; });
     h += "<p class='dim'>" + esc(ec.filter(function (l) { return l.indexOf("Die ongevalle") === 0; })[0]) + "</p>";
     h += "<h2>Bronne</h2><p class='dim'>" + esc(ec.slice(ec.lastIndexOf("") + 1).join(" ") + " Leśniewski, The Zulu-Boer War 1837–1840 (Brill, 2021), vir Veglaer.") + "</p>";
@@ -239,6 +308,7 @@ function openDetail(i, fromNav) {
   h += "<p>" + esc(e.cap) + "</p>";
   if (e.note) h += "<div class='note'><b>* Betwis of onseker.</b> " + esc(e.note) + "</div>";
   if (e.src) h += "<div class='note'><b>Bronne vir syfers.</b> " + esc(e.src) + "</div>";
+  if (e.route) h += "<div class='note'><b>Roete van die kommando.</b> " + esc(e.route) + "</div>";
   h += '<div id="miniwrap"><svg id="mini"></svg></div><dl class="props"><dt>Datum</dt><dd>' + esc(e.dt) + "</dd><dt>Soort</dt><dd>" + esc(KIND_LABEL[e.kind]) + "</dd><dt>Ligging (benaderd)</dt><dd>" + latTxt + "</dd></dl>";
   h += "<h2>Konteks op hierdie datum</h2><p class='dim' style='font-size:15px'>" + esc(capAt(e.d + 0.002)) + "</p></div>";
   $("#detailBody").innerHTML = h;
@@ -283,7 +353,7 @@ function init() {
   $("#drawerClose").addEventListener("click", function () { closeDrawer(); });
   $("#tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (b) { S.tab = b.dataset.tab; buildDrawer(); } });
   $("#drawerBody").addEventListener("change", function (e) {
-    var t = e.target; if (t.dataset.party) S.partyOn[t.dataset.party] = t.checked; if (t.dataset.kind) S.kindOn[t.dataset.kind] = t.checked; updateHud(); schedule();
+    var t = e.target; if (t.dataset.party) S.partyOn[t.dataset.party] = t.checked; if (t.dataset.kind) S.kindOn[t.dataset.kind] = t.checked; if (t.dataset.kmd) S.kmdOn = t.checked; updateHud(); schedule();
   });
   $("#drawerBody").addEventListener("click", function (e) { var b = e.target.closest("[data-ev]"); if (b) openDetail(parseInt(b.dataset.ev, 10)); });
   $("#dBack").addEventListener("click", function () { closeDetail(); });
