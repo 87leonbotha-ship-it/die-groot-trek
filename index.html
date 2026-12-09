@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="af">
+<head>
+<meta charset="utf-8">
+<title>Die Groot Trek</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1c140c">
+<meta name="description" content="Interaktiewe kaart van die Groot Trek, 1835–1840">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Groot Trek">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div id="title">Die Groot Trek <span>1835–1840</span></div>
+    <button id="btnMenu" class="btn" aria-label="Filters en gebeure">☰ Filters</button>
+  </header>
+  <main id="stage">
+    <div id="mapwrap">
+      <svg id="map" role="img" aria-label="Kaart van die Groot Trek"></svg>
+      <div id="datebox"><div id="dmon"></div><div id="dyr"></div></div>
+      <div id="presets" class="chips"></div>
+      <div id="zoombtns"><button id="zin" aria-label="Zoem in">+</button><button id="zout" aria-label="Zoem uit">−</button></div>
+      <div id="scale"></div>
+    </div>
+    <section id="panel">
+      <div id="caption"></div>
+      <button id="latest" class="btn latest" hidden></button>
+      <div class="row">
+        <button id="play" class="btn primary">▶ Speel</button>
+        <div id="dlabel"></div>
+        <button id="epi" class="btn">Naskrif 1845</button>
+      </div>
+      <input id="slider" type="range" aria-label="Datum">
+      <div class="row"><span class="lbl">Spoed</span><div id="speeds" class="chips"></div></div>
+    </section>
+  </main>
+
+  <div id="drawer" class="sheet" hidden>
+    <div class="sheethead">
+      <button id="drawerClose" class="btn" aria-label="Sluit">‹ Terug</button>
+      <div class="tabs" id="tabs">
+        <button data-tab="filters" class="tab on">Filters</button>
+        <button data-tab="events" class="tab">Gebeure</button>
+        <button data-tab="notes" class="tab">Notas</button>
+      </div>
+    </div>
+    <div class="sheetbody" id="drawerBody"></div>
+  </div>
+
+  <div id="detail" class="sheet" hidden>
+    <div class="sheethead">
+      <button id="dBack" class="btn primary">‹ Terug</button>
+      <div id="dCount"></div>
+    </div>
+    <div class="sheetbody" id="detailBody"></div>
+    <div class="sheetfoot">
+      <button id="dPrev" class="btn">‹ Vorige</button>
+      <button id="dShow" class="btn">Op kaart</button>
+      <button id="dNext" class="btn">Volgende ›</button>
+    </div>
+  </div>
+  <div id="toast" hidden></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
