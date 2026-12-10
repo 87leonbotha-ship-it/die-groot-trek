@@ -398,6 +398,8 @@ function openDetail(i, fromNav) {
   if (e.src) h += "<div class='note'><b>" + esc(T("srcFig")) + "</b> " + esc(e.src) + "</div>";
   if (e.route) h += "<div class='note'><b>" + esc(T("routeLead")) + "</b> " + esc(e.route) + "</div>";
   if (e.bron) h += "<p class='bron'><b>" + esc(T("bronLead")) + "</b> " + esc(e.bron) + "</p>";
+  var vid = DATA.videos && DATA.videos[String(i)];
+  if (vid) h += '<div class="vidbox"><h2>' + esc(T("videoH")) + '</h2><video controls preload="none" playsinline poster="' + vid.poster + '"><source src="' + vid.src + '" type="video/mp4"></video><p class="dim">' + esc(T("videoNote")) + '</p></div>';
   h += '<div id="miniwrap"><svg id="mini"></svg></div><dl class="props"><dt>' + esc(T("pDate")) + "</dt><dd>" + esc(e.dt) + "</dd><dt>" + esc(T("pKind")) + "</dt><dd>" + esc(KIND_LABEL[e.kind]) + "</dd><dt>" + esc(T("pLoc")) + "</dt><dd>" + latTxt + "</dd></dl>";
   h += "<h2>" + esc(T("ctx")) + "</h2><p class='dim' style='font-size:15px'>" + esc(capAt(e.d + 0.002)) + "</p></div>";
   $("#detailBody").innerHTML = h;
