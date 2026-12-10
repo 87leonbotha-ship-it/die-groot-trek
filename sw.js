@@ -1,5 +1,5 @@
 /* Diens-werker: laat die toepassing aflyn werk nadat dit een keer gelaai is. */
-var CACHE = "groot-trek-v5";
+var CACHE = "groot-trek-v6";
 var FILES = ["./", "index.html", "style.css", "app.js", "data.json", "base_map.jpg", "manifest.json",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png"];
 self.addEventListener("install", function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); })); });
