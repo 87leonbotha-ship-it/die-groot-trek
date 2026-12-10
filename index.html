@@ -18,16 +18,19 @@
 <body>
 <div id="app">
   <header id="top">
-    <div id="title">Die Groot Trek <span>1835–1840</span></div>
-    <button id="btnMenu" class="btn" aria-label="Filters en gebeure">☰ Filters</button>
+    <div id="title"><b data-t="title">Die Groot Trek</b> <span id="sub" data-t="sub">1835–1840</span></div>
+    <div id="langsw" role="group" data-ta="langAria" aria-label="Taal"><button data-l="af" class="on">AF</button><button data-l="en">EN</button></div>
+    <button id="btnMenu" class="btn" data-ta="menuAria" data-t="menu" aria-label="Filters en gebeure">☰ Filters</button>
   </header>
   <main id="stage">
     <div id="mapwrap">
-      <svg id="map" role="img" aria-label="Kaart van die Groot Trek"></svg>
+      <svg id="map" role="img" data-ta="mapAria" aria-label="Kaart van die Groot Trek"></svg>
       <div id="datebox"><div id="dmon"></div><div id="dyr"></div></div>
       <div id="presets" class="chips"></div>
-      <div id="zoombtns"><button id="zin" aria-label="Zoem in">+</button><button id="zout" aria-label="Zoem uit">−</button></div>
+      <div id="zoombtns"><button id="zin" data-ta="zin" aria-label="Zoem in">+</button><button id="zout" data-ta="zout" aria-label="Zoem uit">−</button></div>
       <div id="scale"></div>
+      <button id="leadBtn" class="chip" aria-label="Kies 'n leier">Leier ▾</button>
+      <div id="leadMenu" hidden></div>
     </div>
     <section id="panel">
       <div id="caption"></div>
@@ -35,20 +38,20 @@
       <div class="row">
         <button id="play" class="btn primary">▶ Speel</button>
         <div id="dlabel"></div>
-        <button id="epi" class="btn">Naskrif 1845</button>
+        <button id="epi" class="btn" data-t="epi">Naskrif 1845</button>
       </div>
-      <input id="slider" type="range" aria-label="Datum">
-      <div class="row"><span class="lbl">Spoed</span><div id="speeds" class="chips"></div></div>
+      <input id="slider" type="range" data-ta="date" aria-label="Datum">
+      <div class="row"><span class="lbl" data-t="speed">Spoed</span><div id="speeds" class="chips"></div></div>
     </section>
   </main>
 
   <div id="drawer" class="sheet" hidden>
     <div class="sheethead">
-      <button id="drawerClose" class="btn" aria-label="Sluit">‹ Terug</button>
+      <button id="drawerClose" class="btn" data-t="back" data-ta="close" aria-label="Sluit">‹ Terug</button>
       <div class="tabs" id="tabs">
-        <button data-tab="filters" class="tab on">Filters</button>
-        <button data-tab="events" class="tab">Gebeure</button>
-        <button data-tab="notes" class="tab">Notas</button>
+        <button data-tab="filters" class="tab on" data-t="tFilters">Filters</button>
+        <button data-tab="events" class="tab" data-t="tEvents">Gebeure</button>
+        <button data-tab="notes" class="tab" data-t="tNotes">Notas</button>
       </div>
     </div>
     <div class="sheetbody" id="drawerBody"></div>
@@ -56,14 +59,14 @@
 
   <div id="detail" class="sheet" hidden>
     <div class="sheethead">
-      <button id="dBack" class="btn primary">‹ Terug</button>
+      <button id="dBack" class="btn primary" data-t="back">‹ Terug</button>
       <div id="dCount"></div>
     </div>
     <div class="sheetbody" id="detailBody"></div>
     <div class="sheetfoot">
-      <button id="dPrev" class="btn">‹ Vorige</button>
-      <button id="dShow" class="btn">Op kaart</button>
-      <button id="dNext" class="btn">Volgende ›</button>
+      <button id="dPrev" class="btn" data-t="prev">‹ Vorige</button>
+      <button id="dShow" class="btn" data-t="onmap">Op kaart</button>
+      <button id="dNext" class="btn" data-t="next">Volgende ›</button>
     </div>
   </div>
   <div id="toast" hidden></div>
